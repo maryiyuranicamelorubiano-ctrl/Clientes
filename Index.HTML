@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Clientes e Historial</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3e8ff; 
+            color: #4a3763;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Fondo de mini corazones */
+        .bg-hearts {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .heart {
+            position: absolute;
+            font-size: 14px;
+            animation: floatUp 8s linear infinite;
+            opacity: 0.5;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(105vh) rotate(0deg); opacity: 0.7; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #6b46c1;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.92);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(107, 70, 193, 0.08);
+            margin-bottom: 25px;
+            border: 1px solid #e9d8fd;
+            backdrop-filter: blur(3px);
+        }
+
+        .form-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .input-box {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #6b46c1;
+        }
+
+        input {
+            width: 100%;
+            padding: 11px;
+            border: 2px solid #e9d8fd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            background-color: #faf5ff;
+            color: #4a3763;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            border-color: #b794f4;
+            outline: none;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(183, 148, 244, 0.2);
+        }
+
+        .btn-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background-color: #9f7aea;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            flex: 1;
+            transition: background-color 0.2s ease;
+        }
+
+        button:hover { background-color: #805ad5; }
+        
+        button.btn-cancel {
+            background-color: #e2e8f0;
+            color: #4a5568;
+        }
+        button.btn-cancel:hover { background-color: #cbd5e1; }
+
+        .btn-action {
+            padding: 6px 12px;
+            font-size: 13px;
+            width: auto;
+            border-radius: 6px;
+            margin: 2px;
+            display: inline-block;
+        }
+
+        .btn-edit { background-color: #9f7aea; color: white; }
+        .btn-edit:hover { background-color: #805ad5; }
+
+        .btn-delete { background-color: #feb2b2; color: #9b2c2c; }
+        .btn-delete:hover { background-color: #fc8181; color: white; }
+
+        .search-box {
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9d8fd;
+        }
+
+        th { 
+            background-color: #f3e8ff; 
+            color: #6b46c1;
+            font-weight: bold;
+        }
+
+        tr:hover { background-color: #faf5ff; }
+
+        .badge-baja {
+            background-color: #fee2e2;
+            color: #ef4444;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-hearts" id="heartsContainer"></div>
+
+    <h1>💜 Base de Datos de Clientes 💜</h1>
+
+    <div class="card">
+        <h2 id="formTitle">Añadir Nuevo Cliente</h2>
+        <form id="clientForm">
+            <input type="hidden" id="editIndex" value="">
+            
+            <div class="form-group">
+                <div class="input-box">
+                    <label for="nombre">Nombre Completo:</label>
+                    <input type="text" id="nombre" placeholder="Ej: María García" required>
+                </div>
+                <div class="input-box">
+                    <label for="telefono">Teléfono:</label>
+                    <input type="tel" id="telefono" placeholder="Ej: 600123456" required>
+                </div>
+                <div class="input-box">
+                    <label for="email">Correo Electrónico:</label>
+                    <input type="email" id="email" placeholder="Ej: maria@correo.com" required>
+                </div>
+            </div>
+            <div class="btn-container">
+                <button type="submit" id="btnSubmit">Guardar Cliente</button>
+                <button type="button" id="btnCancel" class="btn-cancel" style="display:none;" onclick="resetearFormulario()">Cancelar Edición</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Listado General de Clientes</h2>
+        <div class="search-box">
+            <label for="buscar">🔍 Buscador Inteligente (Cualquier campo):</label>
+            <input type="text" id="buscar" placeholder="Escribe un nombre, teléfono o email para filtrar..." oninput="renderizarTablas()">
+        </div>
+        <table id="tablaClientes">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Teléfono</th>
+                    <th>Email</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="clientesBody">
+                </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h2>📜 Historial de Registros Eliminados (Copia de Seguridad)</h2>
+        <p style="font-size: 14px; color: #718096; margin-top: -10px; margin-bottom: 15px;">Nota: Estos registros fueron dados de baja de la base general y no aparecerán en los resultados de búsqueda normales.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha de Baja</th>
+                    <th>Nombre</th>
+                    <th>Teléfono</th>
+                    <th>Email</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody id="historialBody">
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Cargar datos guardados o inicializar arrays vacíos
+        let clientes = JSON.parse(localStorage.getItem('bd_clientes')) || [];
+        let historial = JSON.parse(localStorage.getItem('bd_historial')) || [];
+
+        // Guardar datos e iniciar la interfaz al cargar la página
+        function actualizarUI() {
+            localStorage.setItem('bd_clientes', JSON.stringify(clientes));
+            localStorage.setItem('bd_historial', JSON.stringify(historial));
+            renderizarTablas();
+        }
+
+        // Renderiza ambas tablas teniendo en cuenta el buscador
+        function renderizarTablas() {
+            const busqueda = document.getElementById('buscar').value.toLowerCase().trim();
+            
+            // 1. Tabla de Clientes Activos
+            const tbodyClientes = document.getElementById('clientesBody');
+            tbodyClientes.innerHTML = '';
+
+            clientes.forEach((cliente, index) => {
+                // Filtro del buscador (compara con todos los campos)
+                const cumpleFiltro = cliente.nombre.toLowerCase().includes(busqueda) || 
+                                     cliente.telefono.toLowerCase().includes(busqueda) || 
+                                     cliente.email.toLowerCase().includes(busqueda);
+
+                if (cumpleFiltro || busqueda === "") {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${cliente.nombre}</td>
+                        <td>${cliente.telefono}</td>
+                        <td>${cliente.email}</td>
+                        <td>
+                            <button class="btn-action btn-edit" onclick="cargarClienteParaEditar(${index})">Modificar</button>
+                            <button class="btn-action btn-delete" onclick="eliminarCliente(${index})">Eliminar</button>
+                        </td>
+                    `;
+                    tbodyClientes.appendChild(tr);
+                }
+            });
+
+            if(tbodyClientes.innerHTML === '') {
+                tbodyClientes.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#a0aec0;">No se encontraron clientes activos.</td></tr>`;
+            }
+
+            // 2. Tabla del Historial Fijo
+            const tbodyHistorial = document.getElementById('historialBody');
+            tbodyHistorial.innerHTML = '';
+
+            historial.forEach(reg => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><small>${reg.fechaBaja}</small></td>
+                    <td>${reg.nombre}</td>
+                    <td>${reg.telefono}</td>
+                    <td>${reg.email}</td>
+                    <td><span class="badge-baja">ELIMINADO</span></td>
+                `;
+                tbodyHistorial.appendChild(tr);
+            });
+
+            if(tbodyHistorial.innerHTML === '') {
+                tbodyHistorial.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#a0aec0;">El historial está vacío.</td></tr>`;
+            }
+        }
+
+        // Procesar Envío del Formulario (Crear o Modificar)
+        document.getElementById('clientForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const index = document.getElementById('editIndex').value;
+            const nuevoCliente = {
+                nombre: document.getElementById('nombre').value.trim(),
+                telefono: document.getElementById('telefono').value.trim(),
+                email: document.getElementById('email').value.trim()
+            };
+
+            if (index === "") {
+                // Guardar como nuevo cliente
+                clientes.push(nuevoCliente);
+            } else {
+                // Modificar cliente existente
+                clientes[index] = nuevoCliente;
+            }
+
+            actualizarUI();
+            resetearFormulario();
+        });
+
+        // Cargar datos en los inputs para permitir su edición
+        window.cargarClienteParaEditar = function(index) {
+            const cliente = clientes[index];
+            document.getElementById('nombre').value = cliente.nombre;
+            document.getElementById('telefono').value = cliente.telefono;
+            document.getElementById('email').value = cliente.email;
+            document.getElementById('editIndex').value = index;
+
+            document.getElementById('formTitle').innerText = "Modificar Datos del Cliente";
+            document.getElementById('btnSubmit').innerText = "Actualizar Cambios";
+            document.getElementById('btnCancel').style.display = "inline-block";
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' }); // Sube la pantalla al formulario
+        }
+
+        // Eliminar cliente y enviarlo automáticamente al historial permanente
+        window.eliminarCliente = function(index) {
+            if(confirm('¿Estás seguro de eliminar a este cliente? Se quitará del listado general y se enviará al historial.')) {
+                const clienteEliminado = clientes[index];
+                
+                // Obtener fecha y hora del borrado
+                const ahora = new Date();
+                const fechaBajaFormateada = ahora.toLocaleDateString() + ' ' + ahora.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+                // Añadir al historial con la fecha de baja
+                historial.unshift({
+                    fechaBaja: fechaBajaFormateada,
+                    nombre: clienteEliminado.nombre,
+                    telefono: clienteEliminado.telefono,
+                    email: clienteEliminado.email
+                });
+
+                // Quitar de la lista principal de clientes
+                clientes.splice(index, 1);
+
+                actualizarUI();
+                resetearFormulario(); // Por si estaba editando ese mismo cliente
+            }
+        }
+
+        // Limpiar el formulario devolviéndolo a su estado de "añadir"
+        window.resetearFormulario = function() {
+            document.getElementById('clientForm').reset();
+            document.getElementById('editIndex').value = "";
+            document.getElementById('formTitle').innerText = "Añadir Nuevo Cliente";
+            document.getElementById('btnSubmit').innerText = "Guardar Cliente";
+            document.getElementById('btnCancel').style.display = "none";
+        }
+
+        // Generador estético de corazones en segundo plano
+        function createBackgroundHearts() {
+            const container = document.getElementById('heartsContainer');
+            const totalHearts = 35; 
+            const heartColors = ['#ffffff', '#b794f4', '#d6bcfa', '#e9d8fd'];
+
+            for (let i = 0; i < totalHearts; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'heart';
+                heart.innerHTML = '♥';
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.color = heartColors[Math.floor(Math.random() * heartColors.length)];
+                heart.style.fontSize = (Math.random() * 10 + 10) + 'px'; 
+                
+                const duration = Math.random() * 6 + 6;
+                const delay = Math.random() * -12;
+                heart.style.animationDuration = duration + 's';
+                heart.style.animationDelay = delay + 's';
+
+                container.appendChild(heart);
+            }
+        }
+
+        // Inicializar la aplicación
+        createBackgroundHearts();
+        actualizarUI();
+    </script>
+</body>
+</html>
